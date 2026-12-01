@@ -85,20 +85,40 @@ export function drawTopBar(ctx, game) {
   ctx.font = `bold ${Math.round(17 * s)}px system-ui, sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const dayLabel = `DAY ${world.day}`;
+  ctx.fillText(`DAY ${world.day}`, cx + r + 12, cy - 11);
+  ctx.fillText(world.time < DAYLIGHT_END ? '☀ DAY' : '☾ NIGHT', cx + r + 12, cy + 11);
+  // Weather, resource counts and score, right of the panel. The full
+  // strings are drawn whenever they fit (variant A fits, so its shots are
+  // pixel-identical to v1). If they would run off the right edge — variant
+  // B at 1.25x scale — switch to compact strings and shrink the font until
+  // the widest line fits, so clock + SCORE are always fully visible.
   const clock = world.time < DAYLIGHT_END
     ? `DAY ${world.day} — ${Math.ceil(DAYLIGHT_END - world.time)}s of light`
     : `NIGHT ${world.day} — ${Math.ceil(DAY_LENGTH - world.time)}s till dawn`;
-  ctx.fillText(dayLabel, cx + r + 12, cy - 11);
-  ctx.fillText(world.time < DAYLIGHT_END ? '☀ DAY' : '☾ NIGHT', cx + r + 12, cy + 11);
-  // Weather, resource counts and score, right of the panel.
-  ctx.font = `bold ${Math.round(15 * s)}px system-ui, sans-serif`;
+  const weather = world.weather === 'rain' ? 'Rain' : world.weather === 'ash' ? 'Drifting ash' : '☀ Clear';
+  const rx = pad + panelW + 16;
+  const avail = 1280 - rx - 16;
+  let line1 = `Weather: ${weather}      ${clock}`;
+  let line2 = `Wood ${player.wood}   ·   Shards ${player.stone}   ·   Glowcaps ${player.food}      SCORE ${scoreOf(game)}`;
+  let fs = Math.round(15 * s);
+  ctx.font = `bold ${fs}px system-ui, sans-serif`;
+  if (Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) > avail) {
+    const shortClock = world.time < DAYLIGHT_END
+      ? `DAY ${world.day} — ${Math.ceil(DAYLIGHT_END - world.time)}s light`
+      : `NIGHT ${world.day} — ${Math.ceil(DAY_LENGTH - world.time)}s to dawn`;
+    line1 = `${weather}  ·  ${shortClock}`;
+    line2 = `Wood ${player.wood} · Shards ${player.stone} · Glowcaps ${player.food} · SCORE ${scoreOf(game)}`;
+    const widest = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width);
+    if (widest > avail) {
+      fs = Math.max(11, Math.floor((fs * avail) / widest));
+      ctx.font = `bold ${fs}px system-ui, sans-serif`;
+    }
+  }
   ctx.fillStyle = pal.hudText;
   ctx.textAlign = 'left';
-  const weather = world.weather === 'rain' ? 'Rain' : world.weather === 'ash' ? 'Drifting ash' : '☀ Clear';
-  ctx.fillText(`Weather: ${weather}      ${clock}`, pad + panelW + 16, pad + 22);
+  ctx.fillText(line1, rx, pad + 22);
   ctx.fillStyle = '#ffe9a3';
-  ctx.fillText(`Wood ${player.wood}   ·   Shards ${player.stone}   ·   Glowcaps ${player.food}      SCORE ${scoreOf(game)}`, pad + panelW + 16, pad + 46);
+  ctx.fillText(line2, rx, pad + 46);
 }
 
 export function drawInventory(ctx, game) {
@@ -346,6 +366,8 @@ export function drawWin(ctx, game) {
   const { player, world } = game;
   ctx.fillStyle = 'rgba(8, 16, 10, 0.6)';
   ctx.fillRect(0, 0, 1280, 720);
+  // The rescue ship on the horizon, top-right, sails lit by the dawn.
+  drawRescueShip(ctx, 1030, 150);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd23e';
   ctx.font = 'bold 72px Georgia, serif';
@@ -360,4 +382,73 @@ export function drawWin(ctx, game) {
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 24px system-ui, sans-serif';
   ctx.fillText('Press R to play again', 640, 460);
+}
+
+// The rescue ship that answers the signal pyre: timber hull, two masts
+// with dawn-lit sails, a red pennant, riding gold-tipped waves.
+function drawRescueShip(ctx, cx, cy) {
+  const g = ctx.createRadialGradient(cx, cy - 20, 10, cx, cy - 20, 130);
+  g.addColorStop(0, 'rgba(255, 190, 80, 0.5)');
+  g.addColorStop(1, 'rgba(255, 190, 80, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 20, 130, 0, Math.PI * 2);
+  ctx.fill();
+  // Hull: dark timber with a gold waterline.
+  ctx.fillStyle = '#4a3220';
+  ctx.beginPath();
+  ctx.moveTo(cx - 95, cy + 18);
+  ctx.lineTo(cx + 95, cy + 18);
+  ctx.lineTo(cx + 78, cy + 48);
+  ctx.lineTo(cx - 78, cy + 48);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#ffd23e';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 95, cy + 18);
+  ctx.lineTo(cx + 95, cy + 18);
+  ctx.stroke();
+  // Masts.
+  ctx.strokeStyle = '#3a2a18';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 42, cy + 18);
+  ctx.lineTo(cx - 42, cy - 78);
+  ctx.moveTo(cx + 38, cy + 18);
+  ctx.lineTo(cx + 38, cy - 62);
+  ctx.stroke();
+  // Cream sails, catching the dawn light.
+  ctx.fillStyle = '#fff3d6';
+  ctx.beginPath();
+  ctx.moveTo(cx - 42, cy - 74);
+  ctx.quadraticCurveTo(cx - 78, cy - 40, cx - 42, cy - 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx + 38, cy - 58);
+  ctx.quadraticCurveTo(cx + 76, cy - 30, cx + 38, cy - 2);
+  ctx.closePath();
+  ctx.fill();
+  // Red pennant on the main mast.
+  ctx.fillStyle = '#ff3b30';
+  ctx.beginPath();
+  ctx.moveTo(cx + 38, cy - 62);
+  ctx.lineTo(cx + 62, cy - 56);
+  ctx.lineTo(cx + 38, cy - 50);
+  ctx.closePath();
+  ctx.fill();
+  // Gold-tipped waves under the hull.
+  ctx.strokeStyle = 'rgba(255, 233, 163, 0.8)';
+  ctx.lineWidth = 3;
+  for (const [ox, oy] of [[-70, 58], [0, 62], [70, 58]]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + ox - 26, cy + oy);
+    ctx.quadraticCurveTo(cx + ox, cy + oy - 8, cx + ox + 26, cy + oy);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#ffe9a3';
+  ctx.font = 'bold 15px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('THE RESCUE SHIP', cx, cy + 86);
 }

@@ -1,4 +1,4 @@
-// shots.js — staged scenes behind ?shot=cover|day|craft|title. Each one sets
+// shots.js — staged scenes behind ?shot=cover|day|craft|title|win. Each one sets
 // the real game state deterministically (same seed, same placements), then
 // the normal render loop draws it: every screenshot is a genuine render of
 // the game's own code, just started from a chosen moment. The cover is the
@@ -87,6 +87,24 @@ export function stageShot(name, variant) {
     player.hasAxe = true;
     game.stats = { wood: 25, banished: 1 };
     return { ...game, screen: 'play', craftOpen: true, message: '', messageTimer: 0 };
+  }
+  if (name === 'win') {
+    // The rescued moment: dawn of Day 4, the signal pyre lit, the rescue
+    // ship on the horizon. Full HUD + end screen + stats, all legible.
+    world.time = 6; // just past the dawn ramp: full daylight
+    world.day = 4; // survived 3 nights
+    world.weather = 'clear';
+    buildCamp(player, world, { fuel: 100 });
+    // Pyre off to the lower-left, clear of the big end-screen title, so
+    // its flame and SIGNAL PYRE label read in the frame.
+    world.pyres.push({ x: player.x - 300, y: player.y + 170, lit: true });
+    player.pyreLit = true;
+    player.hasAxe = true;
+    player.hasTorch = true;
+    player.health = 82;
+    player.hunger = 71;
+    game.stats = { wood: 58, banished: 7 };
+    return { ...game, screen: 'win', craftOpen: false, message: 'The rescue ship saw the pyre — dawn breaks!', messageTimer: 4 };
   }
   if (name === 'title') {
     world.time = 12; // bright morning behind the title

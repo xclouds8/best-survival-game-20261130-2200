@@ -287,14 +287,18 @@ function drawWorld() {
     lctx.fillStyle = `rgba(5, 10, 30, ${(dark * 0.72).toFixed(3)})`;
     lctx.fillRect(0, 0, VIEW_W, VIEW_H);
     lctx.globalCompositeOperation = 'destination-out';
+    // v3 legibility: the firelight hole is 1.3x the safe radius, so the
+    // palisade ring + camp read at a glance when the sheet is shrunk; the
+    // darkness itself is untouched (same alpha), night mood kept.
+    const LIGHT_R = Math.round(FIRE_SAFE_RADIUS * 1.3);
     for (const f of world.fires) {
       if (!f.lit) continue;
-      const g = lctx.createRadialGradient(f.x - cam.x, f.y - cam.y, 20, f.x - cam.x, f.y - cam.y, FIRE_SAFE_RADIUS);
+      const g = lctx.createRadialGradient(f.x - cam.x, f.y - cam.y, 20, f.x - cam.x, f.y - cam.y, LIGHT_R);
       g.addColorStop(0, 'rgba(0,0,0,0.95)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       lctx.fillStyle = g;
       lctx.beginPath();
-      lctx.arc(f.x - cam.x, f.y - cam.y, FIRE_SAFE_RADIUS, 0, Math.PI * 2);
+      lctx.arc(f.x - cam.x, f.y - cam.y, LIGHT_R, 0, Math.PI * 2);
       lctx.fill();
     }
     for (const p of world.pyres) {
@@ -318,17 +322,17 @@ function drawWorld() {
     }
     lctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(lightCanvas, 0, 0);
-    // Warm tint over the lit ground.
+    // Warm tint over the lit ground (v3: same 1.3x wider pool as the hole).
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const f of world.fires) {
       if (!f.lit) continue;
-      const g = ctx.createRadialGradient(f.x - cam.x, f.y - cam.y, 10, f.x - cam.x, f.y - cam.y, 150);
+      const g = ctx.createRadialGradient(f.x - cam.x, f.y - cam.y, 10, f.x - cam.x, f.y - cam.y, 195);
       g.addColorStop(0, 'rgba(255, 150, 40, 0.28)');
       g.addColorStop(1, 'rgba(255, 150, 40, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(f.x - cam.x, f.y - cam.y, 150, 0, Math.PI * 2);
+      ctx.arc(f.x - cam.x, f.y - cam.y, 195, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -590,12 +594,14 @@ function drawWraith(x, y, w, pal) {
   const bob = Math.sin(game.time * 3 + w.x) * 3;
   const elder = w.kind === 'elder';
   const body = elder ? '#241040' : '#1a1030';
-  const edge = elder ? '#c07bff' : '#7a4fd4';
+  // v3 legibility: brighter outlines + thicker stroke so wraiths (Elder
+  // especially) read at thumbnail size against the night.
+  const edge = elder ? '#d9a0ff' : '#9a6bff';
   const eye = elder ? '#c07bff' : '#ff3b30';
   // Wavy wisp body, cream-edged so it reads against the dark.
   ctx.fillStyle = body;
   ctx.strokeStyle = edge;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(x - 24 * s, y + 18 + bob);
   ctx.quadraticCurveTo(x - 28 * s, y - 10 + bob, x - 12 * s, y - 26 * s + bob);
@@ -634,7 +640,7 @@ function drawWraith(x, y, w, pal) {
     ctx.fillText('♥'.repeat(w.hp), x, y - 46 * s + bob);
   }
   ctx.fillStyle = elder ? '#c07bff' : '#ff8a7a';
-  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.font = 'bold 13px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(elder ? 'ELDER WRAITH' : 'ASHWRAITH', x, y + 34);
 }

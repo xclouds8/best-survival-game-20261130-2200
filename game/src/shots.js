@@ -20,10 +20,15 @@ function baseGame(variant) {
 
 function buildCamp(player, world, opts) {
   // A campfire in front of the Keeper and a palisade ring around the camp,
-  // as if the player had already gathered and built them.
+  // as if the player had already gathered and built them. opts may move the
+  // camp (fireDx/palDx) so a staged shot keeps it clear of the craft menu.
   const fuel = opts && opts.fuel !== undefined ? opts.fuel : 100;
-  world.fires.push({ x: player.x + 95, y: player.y + 60, lit: true, fuel });
-  world.palisades.push({ x: player.x, y: player.y + 40 });
+  const fireDx = opts && opts.fireDx !== undefined ? opts.fireDx : 95;
+  const fireDy = opts && opts.fireDy !== undefined ? opts.fireDy : 60;
+  const palDx = opts && opts.palDx !== undefined ? opts.palDx : 0;
+  const palDy = opts && opts.palDy !== undefined ? opts.palDy : 40;
+  world.fires.push({ x: player.x + fireDx, y: player.y + fireDy, lit: true, fuel });
+  world.palisades.push({ x: player.x + palDx, y: player.y + palDy });
   player.wood = 14;
   player.stone = 9;
   player.food = 6;
@@ -68,14 +73,20 @@ export function stageShot(name, variant) {
   if (name === 'day') {
     world.time = 30; // bright morning
     world.day = 1;
-    buildCamp(player, world);
+    // Camp built to the LEFT of the Keeper: the craft menu opens on the
+    // right half of the frame, so the campfire + palisade stay visible
+    // beside it instead of hiding behind the panel.
+    buildCamp(player, world, { fireDx: -220, fireDy: 60, palDx: -220, palDy: 40 });
     player.hasAxe = true;
     // No wraiths by day: they burn away at dawn. The day shot proves the
-    // bright half of the cycle, the camp, and the gathered stock.
+    // bright half of the cycle, the camp, and the gathered stock — now with
+    // the craft menu open, all 5 recipes + costs on screen (wood 14 /
+    // shards 9 affords campfire, palisade, pyre and torch; axe OWNED).
+    // No message banner: it would overlap the menu's top corner.
     player.health = 94;
     player.hunger = 78;
     game.stats = { wood: 18, banished: 0 };
-    return { ...game, screen: 'play', craftOpen: false, message: 'Daylight: gather, craft, eat. Night brings wraiths.', messageTimer: 3 };
+    return { ...game, screen: 'play', craftOpen: true, message: '', messageTimer: 0 };
   }
   if (name === 'craft') {
     world.time = 62; // late afternoon, golden light
